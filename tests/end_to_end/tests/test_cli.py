@@ -23,6 +23,7 @@ from _blackbox_support import (
     EXAMPLE_JUSTIFICATIONS,
     EXAMPLE_SOURCE,
     REPORT_PATH,
+    add_test_properties,
     consumer_workspace,
     rewrite_report,
     run_cli,
@@ -31,7 +32,7 @@ from _blackbox_support import (
 )
 
 
-@verifies("tool_req__coverage_gate_no_verdict")
+@verifies("tool_req__coverage_no_verdict")
 def test_missing_report_returns_no_verdict(tmp_path: Path) -> None:
     """An empty workspace gets exit 2 and instructions for collecting coverage."""
     result = run_cli(tmp_path)
@@ -40,7 +41,7 @@ def test_missing_report_returns_no_verdict(tmp_path: Path) -> None:
     assert "Run 'bazel coverage" in result.stderr
 
 
-@verifies("tool_req__coverage_gate_no_verdict", "tool_req__coverage_gate_exit_codes")
+@verifies("tool_req__coverage_no_verdict", "tool_req__coverage_gate")
 def test_corrupt_report_returns_no_verdict(tmp_path: Path) -> None:
     """A corrupt report cannot yield a passing verdict even at a zero threshold."""
     report = tmp_path / REPORT_PATH
@@ -52,7 +53,7 @@ def test_corrupt_report_returns_no_verdict(tmp_path: Path) -> None:
     assert "not a score_coverage report zip" in result.stderr
 
 
-@verifies("tool_req__coverage_gate_threshold", "tool_req__coverage_gate_exit_codes")
+@verifies("tool_req__coverage_no_verdict")
 def test_invalid_threshold_returns_no_verdict(tmp_path: Path) -> None:
     """A nonnumeric threshold is diagnosed before the CLI looks for coverage data."""
     result = run_cli(tmp_path, threshold="lenient")
@@ -78,7 +79,7 @@ def _zero_lines(name: str, data: bytes) -> bytes:
     return re.sub(rb"^(LF|LH):\d+$", rb"\1:0", data, flags=re.MULTILINE)
 
 
-@verifies("tool_req__coverage_gate_no_verdict", "tool_req__coverage_gate_exit_codes")
+@verifies("tool_req__coverage_no_verdict")
 @pytest.mark.parametrize(
     "transform, message",
     [
@@ -101,6 +102,7 @@ def test_inconsistent_report_returns_no_verdict(
     assert message in result.stderr
 
 
+@add_test_properties(partially_verifies=[], test_type="interface-test", derivation_technique="design-analysis")
 @pytest.mark.parametrize(
     "arguments, directory", [((), "coverage_linux"), (("--platform", "qnx"), "coverage_qnx")], ids=["default", "qnx"]
 )
@@ -114,6 +116,7 @@ def test_html_output_directory_defaults_to_the_platform_name(
     assert f"Coverage report written to: {raw_consumer / directory}" in result.stdout
 
 
+@add_test_properties(partially_verifies=[], test_type="interface-test", derivation_technique="design-analysis")
 def test_existing_html_output_directory_is_replaced(raw_consumer: Path) -> None:
     """Stale files of an earlier run do not survive in the HTML output directory."""
     output = raw_consumer / "coverage"
@@ -125,7 +128,7 @@ def test_existing_html_output_directory_is_replaced(raw_consumer: Path) -> None:
     assert not (output / "stale.html").exists()
 
 
-@verifies("tool_req__coverage_report_unmapped")
+@verifies("tool_req__coverage_completeness")
 def test_in_scope_files_without_data_are_reported_on_stderr(raw_consumer: Path) -> None:
     """The no-data findings of the report are repeated as a warning; benign categories are not."""
     result = run_cli(raw_consumer)
@@ -144,7 +147,7 @@ def _write_junit(raw_consumer: Path, test_label: str) -> Path:
     return xml
 
 
-@verifies("tool_req__coverage_artifacts")
+@verifies("tool_req__coverage_archive")
 def test_archive_copies_junit_results_with_their_tree(raw_consumer: Path) -> None:
     """Every test.xml below bazel-testlogs is archived under its workspace-relative path."""
     _write_junit(raw_consumer, "src/coverable_test")
@@ -155,7 +158,7 @@ def test_archive_copies_junit_results_with_their_tree(raw_consumer: Path) -> Non
     assert (raw_consumer / "artifacts/bazel-testlogs/lib/test/cross_pkg_test/test.xml").is_file()
 
 
-@verifies("tool_req__coverage_artifacts")
+@verifies("tool_req__coverage_archive")
 def test_testlogs_subdirectory_limits_the_archived_junit_results(raw_consumer: Path) -> None:
     """--testlogs-subdir archives only the results below that subdirectory."""
     _write_junit(raw_consumer, "src/coverable_test")
@@ -166,7 +169,7 @@ def test_testlogs_subdirectory_limits_the_archived_junit_results(raw_consumer: P
     assert not (raw_consumer / "artifacts/bazel-testlogs/src").exists()
 
 
-@verifies("tool_req__coverage_artifacts", "tool_req__coverage_gate_no_verdict")
+@verifies("tool_req__coverage_archive", "tool_req__coverage_no_verdict")
 def test_archive_without_test_logs_yields_no_verdict(tmp_path: Path, example_project_with_llvm_coverage: Path) -> None:
     """Archiving needs the test logs; a passing gate does not hide their absence."""
     consumer = consumer_workspace(tmp_path, example_project_with_llvm_coverage / REPORT_PATH, test_logs=False)
@@ -175,7 +178,7 @@ def test_archive_without_test_logs_yields_no_verdict(tmp_path: Path, example_pro
     assert "test logs directory not found" in result.stderr
 
 
-@verifies("tool_req__coverage_just_unknown_id")
+@verifies("tool_req__coverage_justifications", "tool_req__coverage_warnings")
 def test_unknown_marker_warns_without_increasing_coverage(
     raw_consumer: Path, example_project_with_llvm_coverage: Path
 ) -> None:

@@ -143,7 +143,7 @@ def _with_region(workspace: Path, lines: ScenarioLines, *, closed: bool) -> None
     _write_source(workspace, "\n".join(source))
 
 
-@verifies("tool_req__coverage_just_markers", "tool_req__coverage_eff_metric")
+@verifies("tool_req__coverage_justifications", "tool_req__coverage_totals")
 @pytest.mark.parametrize(
     "location",
     ["line: {line}", "lines: [{line}]", "line_start: {line}\n          line_end: {line}"],
@@ -161,7 +161,7 @@ def test_yaml_location_justifies_the_uncovered_line(
     assert report["summary"]["effective_line_coverage_pct"] == floored_percent(hit + 1, found)
 
 
-@verifies("tool_req__coverage_just_markers")
+@verifies("tool_req__coverage_justifications")
 def test_start_stop_markers_justify_the_lines_strictly_between(consumer: Path, lines: ScenarioLines) -> None:
     """A START/STOP region around the uncovered line justifies it, not the marker lines themselves."""
     _with_region(consumer, lines, closed=True)
@@ -179,7 +179,7 @@ def test_start_stop_markers_justify_the_lines_strictly_between(consumer: Path, l
     }
 
 
-@verifies("tool_req__coverage_just_unknown_id")
+@verifies("tool_req__coverage_justifications")
 def test_start_without_stop_justifies_nothing(consumer: Path, lines: ScenarioLines) -> None:
     """An unclosed region is a warning and leaves the effective metric at the raw value."""
     _with_region(consumer, lines, closed=False)
@@ -192,7 +192,7 @@ def test_start_without_stop_justifies_nothing(consumer: Path, lines: ScenarioLin
     assert summary["effective_line_coverage_pct"] == summary["raw_line_coverage_pct"]
 
 
-@verifies("tool_req__coverage_eff_stale", "tool_req__coverage_eff_html")
+@verifies("tool_req__coverage_justifications", "tool_req__coverage_warnings")
 def test_marker_on_a_covered_line_is_stale_and_not_counted(
     consumer: Path, example_project_with_llvm_coverage: Path, lines: ScenarioLines
 ) -> None:
@@ -214,7 +214,7 @@ def test_marker_on_a_covered_line_is_stale_and_not_counted(
     assert f":{lines.covered} [{_ID}]" in summary
 
 
-@verifies("tool_req__coverage_eff_branch_only", "tool_req__coverage_eff_metric")
+@verifies("tool_req__coverage_justifications", "tool_req__coverage_totals")
 def test_marker_on_a_covered_line_with_an_uncovered_branch_justifies_the_branch_only(
     consumer: Path,
     example_project_with_llvm_coverage: Path,
@@ -239,7 +239,7 @@ def test_marker_on_a_covered_line_with_an_uncovered_branch_justifies_the_branch_
     assert summary_metric(text, "Effective branch coverage", "%") == summary["effective_branch_coverage_pct"]
 
 
-@verifies("tool_req__coverage_just_platform")
+@verifies("tool_req__coverage_justifications")
 def test_platform_filter_applies_only_the_selected_platforms_justifications(
     consumer: Path, example_project_with_llvm_coverage: Path, lines: ScenarioLines
 ) -> None:
@@ -262,7 +262,7 @@ def test_platform_filter_applies_only_the_selected_platforms_justifications(
     assert (consumer / "coverage_qnx/index.html").is_file()
 
 
-@verifies("tool_req__coverage_eff_path_match")
+@verifies("tool_req__coverage_justifications")
 @pytest.mark.parametrize(
     "justified_path, applies", [("coverable.cpp", True), ("rable.cpp", False)], ids=["component", "suffix-only"]
 )
@@ -279,7 +279,7 @@ def test_justified_paths_match_report_pages_at_path_component_boundaries(
     assert report["summary"]["justified_lines"] == (1 if applies else 0)
 
 
-@verifies("tool_req__coverage_eff_html")
+@verifies("tool_req__coverage_reports")
 def test_justified_line_is_marked_in_the_html_report(
     consumer: Path, example_project_with_llvm_coverage: Path, lines: ScenarioLines, llvm_lcov: dict[str, list[str]]
 ) -> None:
@@ -303,7 +303,7 @@ def test_justified_line_is_marked_in_the_html_report(
     assert page.count("<pre>J</pre>") == 1, "the J marker appears on lines without a justification"
 
 
-@verifies("tool_req__coverage_just_yaml", "tool_req__coverage_gate_no_verdict", "tool_req__coverage_gate_exit_codes")
+@verifies("tool_req__coverage_no_verdict")
 @pytest.mark.parametrize(
     "entries, finding",
     [
@@ -333,7 +333,7 @@ def test_invalid_yaml_yields_no_verdict(consumer: Path, entries: str, finding: s
     assert "justify failed" in result.stderr
 
 
-@verifies("tool_req__coverage_just_missing_file", "tool_req__coverage_gate_no_verdict")
+@verifies("tool_req__coverage_no_verdict")
 def test_location_in_a_missing_file_yields_no_verdict(consumer: Path, lines: ScenarioLines) -> None:
     """A YAML location whose file does not exist is an error, not a silently skipped justification."""
     _write_yaml(consumer, _entry(locations=_location("src/gone.cpp", f"line: {lines.uncovered}")))
@@ -343,7 +343,7 @@ def test_location_in_a_missing_file_yields_no_verdict(consumer: Path, lines: Sce
     assert "src/gone.cpp" in result.stderr
 
 
-@verifies("tool_req__coverage_gate_no_verdict")
+@verifies("tool_req__coverage_no_verdict")
 def test_missing_yaml_file_yields_no_verdict(consumer: Path) -> None:
     """A --yaml path that does not exist cannot produce a verdict."""
     result = run_cli(consumer, "--yaml", "nowhere.yaml")
@@ -351,7 +351,7 @@ def test_missing_yaml_file_yields_no_verdict(consumer: Path) -> None:
     assert "nowhere.yaml not found" in result.stderr
 
 
-@verifies("tool_req__coverage_just_yaml", "tool_req__coverage_gate_exit_codes")
+@verifies("tool_req__coverage_no_verdict")
 @pytest.mark.xfail(
     strict=True,
     raises=AssertionError,

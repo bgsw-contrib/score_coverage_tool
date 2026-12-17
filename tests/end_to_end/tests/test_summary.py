@@ -18,12 +18,20 @@ from pathlib import Path
 from subprocess import CompletedProcess
 from zipfile import ZipFile
 
-from _blackbox_support import EXAMPLE_JUSTIFICATIONS, lcov_records, lcov_totals, run_bazel, summary_metric, verifies
+from _blackbox_support import (
+    EXAMPLE_JUSTIFICATIONS,
+    add_test_properties,
+    lcov_records,
+    lcov_totals,
+    run_bazel,
+    summary_metric,
+    verifies,
+)
 
 _JUSTIFICATIONS = EXAMPLE_JUSTIFICATIONS
 
 
-@verifies("tool_req__coverage_summary_first")
+@verifies("tool_req__coverage_completeness")
 def test_markdown_summary_contains_coverage_and_source_categories(
     example_project_with_llvm_coverage: Path, tmp_path: Path
 ) -> None:
@@ -63,13 +71,7 @@ def test_markdown_summary_contains_coverage_and_source_categories(
         assert marker in content, f"Summary is missing {marker!r}"
 
 
-@verifies(
-    "tool_req__coverage_summary_first",
-    "tool_req__coverage_gate_threshold",
-    "tool_req__coverage_gate_exit_codes",
-    "tool_req__coverage_artifacts",
-    "tool_req__coverage_eff_metric",
-)
+@verifies("tool_req__coverage_gate", "tool_req__coverage_archive", "tool_req__coverage_totals")
 def test_markdown_summary_and_zip_are_written_when_gate_fails(
     llvm_rejected_run: tuple[Path, CompletedProcess[str]], llvm_lcov: dict[str, list[str]]
 ) -> None:
@@ -93,7 +95,7 @@ def test_markdown_summary_and_zip_are_written_when_gate_fails(
     )
 
 
-@verifies("tool_req__coverage_summary_first")
+@add_test_properties(partially_verifies=[], test_type="interface-test", derivation_technique="design-analysis")
 def test_github_step_summary_appends_without_explicit_flag(
     example_project_with_llvm_coverage: Path, tmp_path: Path
 ) -> None:
@@ -111,7 +113,7 @@ def test_github_step_summary_appends_without_explicit_flag(
     assert "## Coverage summary" in content
 
 
-@verifies("tool_req__coverage_summary_first", "tool_req__coverage_eff_metric")
+@verifies("tool_req__coverage_totals")
 def test_markdown_summary_figures_agree_with_lcov_and_the_justification_report(
     llvm_rejected_run: tuple[Path, CompletedProcess[str]], llvm_lcov: dict[str, list[str]]
 ) -> None:

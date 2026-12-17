@@ -50,7 +50,7 @@ _INDEX_CELL = re.compile(rb"(\d+\.\d+)%\s*\((\d+)/(\d+)\)")
 _FLOAT_MARGIN = 1e-9
 
 
-@verifies("tool_req__coverage_gate_threshold", "tool_req__coverage_gate_exit_codes")
+@verifies("tool_req__coverage_gate")
 def test_raw_llvm_gate_rejects_high_threshold(example_project_with_llvm_coverage: Path, tmp_path: Path) -> None:
     """The raw gate rejects the partly covered consumer at 100%."""
     result = run_bazel(
@@ -78,7 +78,7 @@ def _line_totals(llvm_lcov: dict[str, list[str]]) -> tuple[int, int]:
     return lcov_totals(llvm_lcov)["lines"]
 
 
-@verifies("tool_req__coverage_gate_unrounded", "tool_req__coverage_gate_metric", "tool_req__coverage_gate_exit_codes")
+@verifies("tool_req__coverage_gate")
 def test_raw_gate_compares_the_unrounded_lcov_percentage(raw_consumer: Path, line_totals: tuple[int, int]) -> None:
     """A threshold just below the exact raw percentage passes, one just above it fails."""
     hit, found = line_totals
@@ -93,7 +93,7 @@ def test_raw_gate_compares_the_unrounded_lcov_percentage(raw_consumer: Path, lin
     assert f"Raw coverage {exact:.2f}% is below threshold" in failing.stderr
 
 
-@verifies("tool_req__coverage_gate_unrounded", "tool_req__coverage_gate_metric")
+@verifies("tool_req__coverage_gate")
 @pytest.mark.xfail(
     strict=True,
     raises=AssertionError,
@@ -115,7 +115,7 @@ def test_effective_gate_compares_the_unrounded_percentage(
     assert result.returncode == 0, result.stderr
 
 
-@verifies("tool_req__coverage_gate_threshold", "tool_req__coverage_gate_no_verdict")
+@verifies("tool_req__coverage_no_verdict")
 @pytest.mark.parametrize("threshold", ["-1", "100.5", "nan", "inf"], ids=["negative", "above-100", "nan", "inf"])
 def test_threshold_outside_the_percent_range_yields_no_verdict(raw_consumer: Path, threshold: str) -> None:
     """A threshold that is not a percentage is rejected before any report is produced."""
@@ -125,7 +125,7 @@ def test_threshold_outside_the_percent_range_yields_no_verdict(raw_consumer: Pat
     assert not (raw_consumer / "coverage").exists()
 
 
-@verifies("tool_req__coverage_gate_threshold")
+@verifies("tool_req__coverage_gate")
 def test_missing_threshold_defaults_to_100_percent(raw_consumer: Path) -> None:
     """Without a configured threshold the gate demands full coverage."""
     result = run_cli(raw_consumer, threshold=None)
@@ -190,7 +190,7 @@ def _strip_totals(name: str, data: bytes) -> bytes:
     return _INDEX_CELL.sub(b"", data) if name == "html_report/index.html" else data
 
 
-@verifies("tool_req__coverage_gate_metric", "tool_req__coverage_gate_exit_codes")
+@verifies("tool_req__coverage_totals", "tool_req__coverage_gate")
 @pytest.mark.xfail(
     strict=True,
     raises=AssertionError,
@@ -223,7 +223,7 @@ def test_effective_gate_does_not_pass_on_html_totals_that_omit_baseline_files(
     assert gate_failed, f"effective coverage {with_baseline}% passed the threshold {threshold}%"
 
 
-@verifies("tool_req__coverage_gate_no_verdict", "tool_req__coverage_gate_exit_codes")
+@verifies("tool_req__coverage_no_verdict")
 @pytest.mark.xfail(
     strict=True,
     raises=AssertionError,

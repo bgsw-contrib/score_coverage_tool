@@ -94,9 +94,10 @@ tool requirements. Uncertain detection counts as insufficient.
       :version: 1
       :safety_affected: NO
       :violates:
-         tool_req__coverage_report_outputs,
-         tool_req__coverage_just_markers,
-         tool_req__coverage_eff_html
+         tool_req__coverage_completeness,
+         tool_req__coverage_hit_counts,
+         tool_req__coverage_justifications,
+         tool_req__coverage_reports
 
       The HTML or LCOV report shows a line or branch direction as executed
       although no test executed it, or does not show it at all, or the HTML
@@ -117,10 +118,9 @@ tool requirements. Uncertain detection counts as insufficient.
       :version: 1
       :safety_affected: NO
       :violates:
-         tool_req__coverage_report_outputs,
-         tool_req__coverage_eff_html,
-         tool_req__coverage_just_markers,
-         tool_req__coverage_instrumentation_hint
+         tool_req__coverage_hit_counts,
+         tool_req__coverage_justifications,
+         tool_req__coverage_reports
 
       The HTML or LCOV report shows a line or branch direction as unexecuted
       although a test executed it, or the HTML report does not mark it as
@@ -151,11 +151,8 @@ tool requirements. Uncertain detection counts as insufficient.
       :version: 1
       :safety_affected: NO
       :violates:
-         tool_req__coverage_gate_threshold,
-         tool_req__coverage_gate_metric,
-         tool_req__coverage_gate_unrounded,
-         tool_req__coverage_gate_exit_codes,
-         tool_req__coverage_gate_no_verdict
+         tool_req__coverage_gate,
+         tool_req__coverage_no_verdict
 
       The tool exits 0 although line coverage is below the threshold or no
       verdict was possible.
@@ -172,11 +169,8 @@ tool requirements. Uncertain detection counts as insufficient.
       :version: 1
       :safety_affected: NO
       :violates:
-         tool_req__coverage_gate_threshold,
-         tool_req__coverage_gate_metric,
-         tool_req__coverage_gate_exit_codes,
-         tool_req__coverage_gate_unrounded,
-         tool_req__coverage_gate_no_verdict
+         tool_req__coverage_gate,
+         tool_req__coverage_no_verdict
 
       The tool exits non-zero although line coverage meets the threshold.
 
@@ -211,7 +205,11 @@ tool requirements. Uncertain detection counts as insufficient.
 
    Line coverage is not statement coverage: a line counts as executed
    when any code on it ran. Branch coverage shows the untaken path of a
-   condition on such a line.
+   condition on such a line. Whether the qualification also requires
+   compiler-generated exception edges to be counted as branches is not yet
+   decided; until then the branch metric and the treatment of
+   `issue #91 <https://github.com/eclipse-score/coverage_tool/issues/91>`_
+   remain open for the qualification.
 
    .. potential_tool_malfunction:: Unexecuted code is shown as executed
       :id: potential_tool_malfunction__coverage__hits
@@ -219,11 +217,7 @@ tool requirements. Uncertain detection counts as insufficient.
       :safety_affected: YES
       :detection_sufficient: NO
       :violates:
-         tool_req__coverage_merge_profraw,
-         tool_req__coverage_report_merged_profile,
-         tool_req__coverage_report_relative_paths,
-         tool_req__coverage_gcov_merge,
-         tool_req__coverage_validation_ground_truth
+         tool_req__coverage_hit_counts
 
       The archived coverage data shows a positive hit count for a line or
       branch direction that no test of the run executed.
@@ -244,20 +238,8 @@ tool requirements. Uncertain detection counts as insufficient.
       :safety_affected: YES
       :detection_sufficient: NO
       :violates:
-         tool_req__coverage_scope_transitive,
-         tool_req__coverage_scope_gcno,
-         tool_req__coverage_scope_baseline_objects,
-         tool_req__coverage_scope_platform,
-         tool_req__coverage_report_allowlist,
-         tool_req__coverage_report_baseline_zero,
-         tool_req__coverage_report_unmapped,
-         tool_req__coverage_report_rlib_expansion,
-         tool_req__coverage_report_missing_baseline,
-         tool_req__coverage_report_relative_paths,
-         tool_req__coverage_gcov_merge,
-         tool_req__coverage_gcov_baseline,
-         tool_req__coverage_gcov_throw_branches,
-         tool_req__coverage_validation_ground_truth
+         tool_req__coverage_scope,
+         tool_req__coverage_completeness
 
       Unexecuted in-scope code is absent from the archived coverage data
       instead of showing zero hits. Either a whole file is absent, and the
@@ -282,12 +264,7 @@ tool requirements. Uncertain detection counts as insufficient.
       :safety_affected: YES
       :detection_sufficient: NO
       :violates:
-         tool_req__coverage_just_yaml,
-         tool_req__coverage_just_markers,
-         tool_req__coverage_just_unknown_id,
-         tool_req__coverage_just_platform,
-         tool_req__coverage_eff_path_match,
-         tool_req__coverage_eff_gcovr
+         tool_req__coverage_justifications
 
       The justification report counts an unexecuted line or branch direction
       as justified although no reviewed justification applies to it.
@@ -308,14 +285,8 @@ tool requirements. Uncertain detection counts as insufficient.
       :safety_affected: YES
       :detection_sufficient: NO
       :violates:
-         tool_req__coverage_eff_metric,
-         tool_req__coverage_eff_stale,
-         tool_req__coverage_eff_branch_only,
-         tool_req__coverage_eff_gcovr,
-         tool_req__coverage_gcov_html,
-         tool_req__coverage_report_allowlist,
-         tool_req__coverage_scope_excludes,
-         tool_req__coverage_validation_ground_truth
+         tool_req__coverage_totals,
+         tool_req__coverage_completeness
 
       The archived reports state a raw or effective line or branch coverage
       total higher than their in-scope records support, although the
@@ -338,9 +309,8 @@ tool requirements. Uncertain detection counts as insufficient.
       :safety_affected: YES
       :detection_sufficient: NO
       :violates:
-         tool_req__coverage_scope_platform,
-         tool_req__coverage_artifacts,
-         tool_req__coverage_validation_ground_truth
+         tool_req__coverage_no_verdict,
+         tool_req__coverage_archive
 
       Some or all of the archived coverage data, justification report and
       test results describe a build or run other than the one under
@@ -365,9 +335,7 @@ tool requirements. Uncertain detection counts as insufficient.
       :safety_affected: YES
       :detection_sufficient: NO
       :violates:
-         tool_req__coverage_artifacts,
-         tool_req__coverage_report_outputs,
-         tool_req__coverage_report_unmapped
+         tool_req__coverage_archive
 
       The run reaches a verdict, but the archive lacks an artifact a complete
       archive contains: the HTML report, the LCOV data, the list of files
@@ -390,14 +358,7 @@ tool requirements. Uncertain detection counts as insufficient.
       :safety_affected: YES
       :detection_sufficient: NO
       :violates:
-         tool_req__coverage_gate_exit_codes,
-         tool_req__coverage_gate_no_verdict,
-         tool_req__coverage_backend_select,
-         tool_req__coverage_merge_tool_error,
-         tool_req__coverage_report_missing_baseline,
-         tool_req__coverage_report_allowlist,
-         tool_req__coverage_just_yaml,
-         tool_req__coverage_just_missing_file
+         tool_req__coverage_no_verdict
 
       The tool reaches a verdict, pass or fail, and archives its reports
       although a step of the run failed or the tool had to reject an input.
@@ -418,16 +379,9 @@ tool requirements. Uncertain detection counts as insufficient.
       :version: 1
       :safety_affected: NO
       :violates:
-         tool_req__coverage_eff_metric,
-         tool_req__coverage_scope_excludes,
-         tool_req__coverage_merge_profraw,
-         tool_req__coverage_gcov_merge,
-         tool_req__coverage_report_allowlist,
-         tool_req__coverage_report_merged_profile,
-         tool_req__coverage_instrumentation_hint,
-         tool_req__coverage_just_markers,
-         tool_req__coverage_just_platform,
-         tool_req__coverage_eff_path_match
+         tool_req__coverage_hit_counts,
+         tool_req__coverage_justifications,
+         tool_req__coverage_totals
 
       The archived reports show an executed or justified location as a gap,
       or state a coverage total lower than tests and applicable

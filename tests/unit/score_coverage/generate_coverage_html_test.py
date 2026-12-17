@@ -33,7 +33,7 @@ from pathlib import Path
 from unittest import mock
 
 from score_coverage import generate_coverage_html as gch
-from tests.unit.score_coverage.traceability import verifies
+from tests.unit.score_coverage.traceability import add_test_properties, verifies
 
 LCOV_25_PERCENT = (
     "SF:src/covered.cpp\nDA:1,1\nDA:2,1\nLF:10\nLH:5\nend_of_record\n"
@@ -85,7 +85,7 @@ def _run(root: Path, argv, environ) -> tuple:
     return rc, out.getvalue(), err.getvalue()
 
 
-@verifies("tool_req__coverage_gate_threshold", derivation="boundary-values")
+@verifies("tool_req__coverage_gate", derivation="boundary-values")
 class ParseThresholdTest(unittest.TestCase):
     def test_default_is_100(self):
         self.assertEqual(gch.parse_threshold(None), 100.0)
@@ -98,13 +98,16 @@ class ParseThresholdTest(unittest.TestCase):
         self.assertEqual(gch.parse_threshold("0"), 0.0)
         self.assertEqual(gch.parse_threshold("100"), 100.0)
 
+
+@verifies("tool_req__coverage_no_verdict", derivation="boundary-values")
+class InvalidThresholdTest(unittest.TestCase):
     def test_garbage_is_an_error_not_a_permissive_gate(self):
         for bad in ["abc", "85%", "1e999", "nan", "-1", "100.01", "inf"]:
             with self.subTest(bad=bad), self.assertRaises(gch.GenerateError):
                 gch.parse_threshold(bad)
 
 
-@verifies("tool_req__coverage_gate_metric", "tool_req__coverage_gate_no_verdict")
+@verifies("tool_req__coverage_gate", "tool_req__coverage_no_verdict")
 class RawLineCoverageTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -147,7 +150,7 @@ class RawLineCoverageTest(unittest.TestCase):
                     gch.raw_line_coverage_from_lcov(lcov)
 
 
-@verifies("tool_req__coverage_gate_metric", "tool_req__coverage_gate_no_verdict")
+@verifies("tool_req__coverage_gate", "tool_req__coverage_no_verdict")
 class EffectiveLineCoverageTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -186,7 +189,7 @@ class EffectiveLineCoverageTest(unittest.TestCase):
             gch.effective_line_coverage_from_report(bad_json)
 
 
-@verifies("tool_req__coverage_gate_unrounded", derivation="boundary-values")
+@verifies("tool_req__coverage_gate", derivation="boundary-values")
 class GateTest(unittest.TestCase):
     def test_boundaries(self):
         self.assertTrue(gch.gate_passes(100.0, 100.0))
@@ -196,9 +199,10 @@ class GateTest(unittest.TestCase):
         self.assertFalse(gch.gate_passes(84.999, 85.0))
 
 
-@verifies("tool_req__coverage_summary_first", "tool_req__coverage_artifacts")
 class ParseArgsTest(unittest.TestCase):
+    @add_test_properties(partially_verifies=[], test_type="interface-test", derivation_technique="design-analysis")
     def test_defaults(self):
+        """The CLI assigns its documented defaults when no arguments are given."""
         opts = gch.parse_args([])
         self.assertIsNone(opts.yaml)
         self.assertIsNone(opts.archive)
@@ -208,7 +212,9 @@ class ParseArgsTest(unittest.TestCase):
         self.assertIsNone(opts.summary_md)
         self.assertIsNone(opts.output_dir)
 
+    @add_test_properties(partially_verifies=[], test_type="interface-test", derivation_technique="design-analysis")
     def test_all_flags(self):
+        """The CLI parses the supported options and positional output directory."""
         opts = gch.parse_args(
             [
                 "--yaml",
@@ -231,17 +237,14 @@ class ParseArgsTest(unittest.TestCase):
             (opts.platform, opts.testlogs_subdir, opts.summary_md, opts.output_dir), ("qnx", "score", "s.md", "out")
         )
 
+    @add_test_properties(partially_verifies=[], test_type="interface-test", derivation_technique="design-analysis")
     def test_unknown_platform_rejected(self):
+        """The CLI rejects a platform outside its supported choices."""
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             gch.parse_args(["--platform", "windows"])
 
 
-@verifies(
-    "tool_req__coverage_gate_metric",
-    "tool_req__coverage_gate_exit_codes",
-    "tool_req__coverage_summary_first",
-    "tool_req__coverage_artifacts",
-)
+@verifies("tool_req__coverage_gate", "tool_req__coverage_archive")
 class RunWithoutYamlTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -387,7 +390,7 @@ class RunWithoutYamlTest(unittest.TestCase):
             )
 
 
-@verifies("tool_req__coverage_gate_no_verdict", test_type="fault-injection", derivation="error-guessing")
+@verifies("tool_req__coverage_no_verdict", test_type="fault-injection", derivation="error-guessing")
 class RunInputValidationTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -416,12 +419,7 @@ class RunInputValidationTest(unittest.TestCase):
             _run(self.root, [], {"COVERAGE_THRESHOLD": "0"})
 
 
-@verifies(
-    "tool_req__coverage_gate_metric",
-    "tool_req__coverage_gate_exit_codes",
-    "tool_req__coverage_gate_no_verdict",
-    "tool_req__coverage_artifacts",
-)
+@verifies("tool_req__coverage_gate", "tool_req__coverage_no_verdict", "tool_req__coverage_archive")
 class RunWithYamlTest(unittest.TestCase):
     """The justification layer is faked: these tests cover the orchestration around it."""
 
@@ -519,7 +517,7 @@ class RunWithYamlTest(unittest.TestCase):
         self.assertTrue((self.root / "out" / "justification_report" / "report.json").is_file())
 
 
-@verifies("tool_req__coverage_gate_exit_codes")
+@verifies("tool_req__coverage_gate")
 class MainTest(unittest.TestCase):
     def test_requires_build_workspace_directory(self):
         with mock.patch.dict("os.environ", {}, clear=True), redirect_stderr(io.StringIO()):

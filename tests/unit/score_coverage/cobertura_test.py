@@ -41,7 +41,7 @@ def _convert(lcov: str = LCOV) -> ET.Element:
     return ET.fromstring(lcov_to_cobertura(lcov))
 
 
-@verifies("tool_req__coverage_report_outputs")
+@verifies("tool_req__coverage_reports")
 class ParseTest(unittest.TestCase):
     def test_records_of_the_same_file_are_summed(self):
         files = parse_lcov(LCOV)
@@ -56,7 +56,7 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(files["x"].lines, {1: 0})
 
 
-@verifies("tool_req__coverage_report_outputs")
+@verifies("tool_req__coverage_reports")
 class ConvertTest(unittest.TestCase):
     def test_totals(self):
         root = _convert()
@@ -130,7 +130,7 @@ class ConvertTest(unittest.TestCase):
         self.assertEqual(lcov_to_cobertura(LCOV), lcov_to_cobertura(LCOV))
 
 
-@verifies("tool_req__coverage_report_outputs")
+@verifies("tool_req__coverage_reports")
 class WriteTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
